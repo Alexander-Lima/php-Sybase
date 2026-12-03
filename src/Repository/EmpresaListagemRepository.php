@@ -16,7 +16,10 @@ class EmpresaListagemRepository implements EmpresaListagemRepositoryInterface
                 ' ' + empresas.cgce_emp AS CNPJ,
                 empresas.razao_emp AS 'RAZÃO SOCIAL',
                 empresas.esta_emp AS 'UF',
-                empresas.foro_EMP AS COMENTARIO,
+            (CASE 
+                WHEN empresas.duracao_emp = 'D' THEN 'true'
+                ELSE 'false'
+            END) AS 'BLOQUEADA',
             (CASE 
                 WHEN empresas.iest_emp IS NULL THEN '-'  
                 ELSE ' ' + empresas.iest_emp

@@ -40,9 +40,14 @@
     </thead>
     <tbody class="text-center align-middle">
     {% for empresa in empresas %}
-      <tr>
+      <tr {% if empresa['BLOQUEADA'] == "true" %} class="debits-row fw-bold" {% endif %}>
         <td>{{ empresa['CNPJ'] }}</td>
-        <td class="text-left">{{ empresa['RAZÃO SOCIAL'] }}</td>
+        <td class="text-left">
+          {% if empresa['BLOQUEADA'] == "true" %}
+            <img class="debits-img" src="/php/assets/images/divida.png">
+          {% endif %}
+          {{ empresa['RAZÃO SOCIAL'] }}
+        </td>
         <td>{{ empresa['UF'] }}</td>
         <td>{{ empresa['INSCRIÇÃO ESTADUAL'] }}</td>
         <td>{{ empresa['MUNICÍPIO'] }}</td>

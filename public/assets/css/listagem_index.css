@@ -16,3 +16,11 @@ thead th {
     border: 2px solid transparent;
     border-radius: 20%;
   }
+
+  .debits-img {
+    width: 2em;
+  }
+
+.debits-row td {
+    color: red !important
+}
