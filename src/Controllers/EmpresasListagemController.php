@@ -31,9 +31,8 @@ class EmpresasListagemController
 
     public function getListXls(Request $request, Response $response, array $args) {
         $spreadSheet = $this->listagemService->getEmpresasXlsx();
-        $filePath = __DIR__ . "/../../tmp/empresas.xlsx";
  
-        return DefaultXlsResponse::create($response, $filePath)
+        return DefaultXlsResponse::create($response, "{$_ENV["TMP_FILEPATH"]}/empresas.xlsx")
                 ->saveToFile($spreadSheet)
                 ->deleteAfter(true)
                 ->build();
@@ -41,9 +40,8 @@ class EmpresasListagemController
 
     public function getECFListXls(Request $request, Response $response, array $args) {
         $spreadSheet = $this->listagemService->getEmpresasECFListXlsx($args['year']);
-        $filePath = __DIR__ . "/../../tmp/empresas_ecf.xlsx";
 
-        return DefaultXlsResponse::create($response, $filePath)
+        return DefaultXlsResponse::create($response, "{$_ENV["TMP_FILEPATH"]}/empresas_ecf.xlsx")
                 ->saveToFile($spreadSheet)
                 ->deleteAfter(true)
                 ->build();
@@ -53,14 +51,14 @@ class EmpresasListagemController
         $filter = null;
 
         if(isset($args["status"])) {
-            $par = strtoupper($args["status"]);
+            $status = strtoupper($args["status"]);
 
-            $filter = function($objKey) use ($par){
-                if($par == "ATIVA") {
-                    return $objKey['STATUS DOMÍNIO'] == $par || $objKey['STATUS DOMÍNIO'] == "ATIVA-SEM MOV.";
+            $filter = function($objKey) use ($status){
+                if($status == "ATIVA") {
+                    return $objKey['STATUS DOMÍNIO'] == $status || $objKey['STATUS DOMÍNIO'] == "ATIVA-SEM MOV.";
                 }
                 
-                return $objKey['STATUS DOMÍNIO'] == $par;
+                return $objKey['STATUS DOMÍNIO'] == $status;
             };
         }
 

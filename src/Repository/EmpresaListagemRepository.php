@@ -196,6 +196,6 @@ class EmpresaListagemRepository implements EmpresaListagemRepositoryInterface
 
         return $this
                 ->database
-                ->fetchPreparedAssoc($query, [["type"=> "i", "value" => $year]]);
+                ->fetchPreparedAssoc($query, [$year]);
     }
 }

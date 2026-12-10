@@ -2,17 +2,18 @@
 namespace Controller\Config;
 
 use Exception;
+use PDO;
+use PDOException;
 
 class Database
 {
-    private $connection = null;
-    
+    private ?PDO $connection = null;
     
     private function getConnection()
     {
         if($this->connection === null) {
-            $this->connection = 
-            sasql_connect(
+            $connectionString = 
+                "odbc:Driver={SQL Anywhere 17};" .
                 "HOST={$_ENV["HOST"]}:{$_ENV["PORT"]};" .
                 "DBN={$_ENV["DBN"]};" .
                 "UID={$_ENV["UID"]};" .
@@ -20,8 +21,19 @@ class Database
                 "ServerName={$_ENV["SERVER"]};" .
                 "CharSet={$_ENV["CHARSET"]};" .
                 "ConnectionPool=NO;" .
-                "IDLE=1"
-            );
+                "IDLE=1";
+
+            try {
+                $this->connection = new PDO(
+                    dsn: $connectionString,
+                    options: [
+                        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+                    ]);
+
+            } catch (Exception) {
+                throw new Exception("Falha de conexão com o banco de dados.");
+            }
         }
 
         return $this->connection;
@@ -29,80 +41,46 @@ class Database
 
     private function closeConnection()
     {
-        if($this->connection !== null) {
-            sasql_close($this->connection);
-            $this->connection = null;
-        }
-    }
-
-    public function fetchAssoc(string $query): array
-    {
-        $queryResult = sasql_query($this->getConnection(), $query);
-        $resultSet = [];
-
-        while($row = sasql_fetch_assoc($queryResult)) {
-            $resultSet[] =  $row;
-        }
-
-        return $resultSet;
-    }
-
-    /**
-     * @param string $query the sql query to use.
-     * @param array $bindParams use associative array with type and value ["type" => "x", "value" => "y"].
-     * @return array
-    **/
-    public function fetchPreparedAssoc(string $query, array $bindParams): array
-    {
-        $resultSet = [];
-        $preparedStatement = $this->prepareStatement($query, $bindParams);
-        sasql_stmt_execute($preparedStatement);
-        $resultData = sasql_stmt_result_metadata($preparedStatement);
-
-        while($row = sasql_fetch_assoc($resultData)) {
-            $resultSet[] = $row;
-        }
-
-        $this->closeConnection();
-        return $resultSet;
-    }
-
-     /**
-     * @param string $query the sql query to use.
-     * @param array $bindParams use associative array with type and value ["type" => "x", "value" => "y"].
-     * @return bool
-    **/
-    public function updateOrInsertPrepared(string $query, array $bindParams): bool
-    {
-        $preparedStatement = $this->prepareStatement($query, $bindParams);
-        sasql_stmt_execute($preparedStatement);
-
-        $success = sasql_stmt_affected_rows($preparedStatement) > 0;
-
-        $this->closeConnection();
-        
-        return $success;
+        $this->connection = null;
     }
 
     private function prepareStatement(string $query, array $bindParams)
     {
-        $paramTypes = [];
-        $paramValues = [];
+        $stmt = $this->getConnection()->prepare($query);
+        $stmt->execute($bindParams);
 
-        foreach($bindParams as $param) {
-            if(isset($param["value"]) && isset($param["type"])) {
-                $paramValues[] = $param["value"];
-                $paramTypes[] = $param["type"];
-                continue;
-            }
+        return $stmt;
+    }
 
-            throw new Exception("Supply value and type parameters for prepared statement");
+    public function fetchAssoc(string $query): array
+    {
+        return ($this->getConnection()->query($query))->fetchAll();
+        
+    }
+
+    public function fetchPreparedAssoc(string $query, array $bindParams): array
+    {
+        try {
+            return ($this->prepareStatement($query, $bindParams))->fetchAll();
+
+        } catch (\Throwable $th) {
+            throw $th;
+
+        } finally {
+            $this->closeConnection();
         }
+    }
 
-        $preparedStatement = sasql_prepare($this->getConnection(), $query);
+    public function updateOrInsertPrepared(string $query, array $bindParams): bool
+    {
+        try {
+            return ($this->prepareStatement($query, $bindParams))->rowCount() > 0;
 
-        sasql_stmt_bind_param($preparedStatement, join("", $paramTypes), ...$paramValues);
+        } catch (\Throwable $th) {
+            throw $th;
 
-        return $preparedStatement;
+        } finally {
+            $this->closeConnection();
+        }
     }
 }

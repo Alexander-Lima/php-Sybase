@@ -78,6 +78,6 @@ class AcumuladorRepository implements AcumuladorRepositoryInterface
 
         return $this
                 ->database
-                ->fetchPreparedAssoc($query, [["type"=> "i", "value" => $company]]);
+                ->fetchPreparedAssoc($query, [$company]);
     }
 }

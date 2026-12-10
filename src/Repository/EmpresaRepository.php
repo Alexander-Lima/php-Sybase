@@ -28,12 +28,6 @@ class EmpresaRepository implements EmpresaRepositoryInterface
         $warning = "***NÃO MODIFIQUE ESTA ABA! EM CASO DE DÚVIDAS, FALE COM O ALEX.***\r\n\r\n";
         $query = "UPDATE bethadba.geempre SET OBS_FISCAL = ? WHERE codi_emp = ?";
 
-        return $this->database->updateOrInsertPrepared(
-            $query,
-            [
-                ["type"=> "s", "value" => "{$warning}{$details}"],
-                ["type"=> "i", "value" => $id]
-            ]
-        );
+        return $this->database->updateOrInsertPrepared($query, ["{$warning}{$details}", $id]);
     }
 }
