@@ -39,11 +39,6 @@ class Database
         return $this->connection;
     }
 
-    private function closeConnection()
-    {
-        $this->connection = null;
-    }
-
     private function prepareStatement(string $query, array $bindParams)
     {
         $stmt = $this->getConnection()->prepare($query);
@@ -55,32 +50,15 @@ class Database
     public function fetchAssoc(string $query): array
     {
         return ($this->getConnection()->query($query))->fetchAll();
-        
     }
 
     public function fetchPreparedAssoc(string $query, array $bindParams): array
     {
-        try {
-            return ($this->prepareStatement($query, $bindParams))->fetchAll();
-
-        } catch (\Throwable $th) {
-            throw $th;
-
-        } finally {
-            $this->closeConnection();
-        }
+        return ($this->prepareStatement($query, $bindParams))->fetchAll();
     }
 
     public function updateOrInsertPrepared(string $query, array $bindParams): bool
     {
-        try {
-            return ($this->prepareStatement($query, $bindParams))->rowCount() > 0;
-
-        } catch (\Throwable $th) {
-            throw $th;
-
-        } finally {
-            $this->closeConnection();
-        }
+        return ($this->prepareStatement($query, $bindParams))->rowCount() > 0;
     }
 }
